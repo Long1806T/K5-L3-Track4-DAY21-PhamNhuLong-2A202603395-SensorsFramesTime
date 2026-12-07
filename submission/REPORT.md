@@ -6,12 +6,12 @@
 
 | # | Câu hỏi | Dự đoán và lý do |
 |---|---|---|
-| 1 | Robot đứng yên mà điểm LiDAR vẫn lệch khỏi cọc trong ảnh. Nguyên nhân là gì? | _(điền)_ |
-| 2 | Khi robot chạy, điểm LiDAR lệch thêm theo hướng chạy. Nguyên nhân là gì? | _(điền)_ |
-| 3 | Loại lệch nào thay đổi theo khoảng cách tới vật, và thay đổi thế nào? | _(điền)_ |
-| 4 | Loại lệch nào thay đổi theo vận tốc, và thay đổi thế nào? | _(điền)_ |
-| 5 | Đoạn nào (S0 đứng yên, S1 chạy 1,5 m/s, S2 chạy 0,75 m/s, S3 quay 90°/s) đo độ lệch thời gian rõ nhất? | _(điền)_ |
-| 6 | Khi mất GNSS 30 s, nguồn nào đáng tin nhất: IMU, encoder hay giữ nguyên mẫu GNSS cuối? | _(điền)_ |
+| 1 | Robot đứng yên mà điểm LiDAR vẫn lệch khỏi cọc trong ảnh. Nguyên nhân là gì? | Do lắp LiDAR bị lệch (sai extrinsics). Robot đứng yên thì thời gian không gây lệch được, nên chỉ còn sai vị trí/góc lắp. |
+| 2 | Khi robot chạy, điểm LiDAR lệch thêm theo hướng chạy. Nguyên nhân là gì? | Do độ trễ thời gian: timestamp của LiDAR lệch so với lúc đo thật, robot đã đi thêm một đoạn nên điểm bị kéo theo hướng chạy. |
+| 3 | Loại lệch nào thay đổi theo khoảng cách tới vật, và thay đổi thế nào? | Lệch tịnh tiến: càng xa thì lệch (tính bằng pixel) càng giảm. |
+| 4 | Loại lệch nào thay đổi theo vận tốc, và thay đổi thế nào? | Lệch do độ trễ: tỉ lệ thuận với vận tốc (độ dời ≈ v·τ). |
+| 5 | Đoạn nào (S0 đứng yên, S1 chạy 1,5 m/s, S2 chạy 0,75 m/s, S3 quay 90°/s) đo độ lệch thời gian rõ nhất? | S3 (quay 90°/s). |
+| 6 | Khi mất GNSS 30 s, nguồn nào đáng tin nhất: IMU, encoder hay giữ nguyên mẫu GNSS cuối? | IMU. |
 
 ## 2. Cảm biến (CP1)
 
@@ -57,7 +57,14 @@ Thông báo dưới đây lấy bằng cách tạm đưa lại từng lỗi vào
 
 ## 6. Đối chiếu dự đoán
 
-Với từng dự đoán ở mục 1: đúng hay sai, và vì sao (dẫn số đo). _(điền)_
+Với từng dự đoán ở mục 1: đúng hay sai, và vì sao (dẫn số đo).
+
+1. **Đúng.** Ở S0 vẫn lệch 14,64 px (RMS). Sửa riêng ᴮT_L (θ = 0,855°, d = 3,30 cm) thì còn 0,094 px, nên nguyên nhân là extrinsics.
+2. **Đúng.** Với τ = 0, cọc trong {W} bị dời 0,157 m ở S1. Bù τ = 105,0 ms thì độ dời còn 0,0001 m.
+3. **Đúng một nửa.** Lệch tịnh tiến giảm theo 1/Z (b = 32,16 px·m). Nhưng tôi không nêu phần lệch xoay: phần này gần như không đổi theo khoảng cách (a = 11,94 px). Trên log của tôi có cả hai: Δu đi từ 17,7 px ở cọc gần (5,7 m) xuống 13,0 px ở cọc xa (29,7 m), không giảm về 0.
+4. **Đúng.** Độ dời ở S1 (1,5 m/s) là 0,157 m, ở S2 (0,75 m/s) là 0,081 m. Tỉ lệ 1,95 ≈ 2, đúng bằng tỉ lệ vận tốc.
+5. **Đúng.** Đường cost của S3 nhọn nhất: RMS từ 1,92 px ở đáy lên khoảng 82 px khi τ lệch ±50 ms. S1 chỉ lên khoảng 5,4 px, S2 khoảng 1,05 px, còn S0 phẳng (0,88–1,00 px).
+6. **Sai.** Sau 30 s, encoder chỉ sai 0,56 m, IMU sai 13,38 m, giữ mẫu GNSS cuối sai 45,0 m. Tôi đánh giá IMU quá cao. Tích phân hai lần gia tốc có bias làm sai số tăng theo t², còn encoder đo trực tiếp quãng đường nên sai số tăng chậm.
 
 ## 7. Deskew
 
